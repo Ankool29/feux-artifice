@@ -34,6 +34,22 @@ func _init() -> void:
 		sons.generer()
 		print("sons fabriqués en ", Time.get_ticks_msec() - t1, " ms : ", sons.sons.keys())
 		sons.free()
+		# Spectacle : sauvegarde puis relecture identique
+		var Sp = load("res://scripts/spectacle.gd")
+		var sp = Sp.new()
+		sp.nom = "verif essai"
+		sp.ajouter(1.0, "pivoine", 0.3, 0.4, 12345)
+		sp.ajouter(0.5, "anneau", 0.6, 0.3, 678)
+		sp.bouquet_final(["pivoine", "saule"], RandomNumberGenerator.new(), 5)
+		sp.sauver()
+		var sp2 = Sp.charger(Sp.nom_fichier("verif essai"))
+		if sp2.tirs.size() != 7 or sp2.tirs[0].bombe != "anneau" or sp2.tirs[1].graine != 12345:
+			print("ERREUR spectacle relu différent : ", sp2.tirs.size())
+			erreurs += 1
+		if sim.couleur_tir("pivoine", 12345) != sim.couleur_tir("pivoine", 12345):
+			print("ERREUR couleurs non reproductibles")
+			erreurs += 1
+		Sp.effacer(Sp.nom_fichier("verif essai"))
 		if maxp < 100:
 			print("ERREUR : pas d'éclatement")
 			erreurs += 1

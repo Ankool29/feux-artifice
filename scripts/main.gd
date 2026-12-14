@@ -27,6 +27,18 @@ var mat_eau: ShaderMaterial
 var lampes: Array[PointLight2D] = []
 var sons: Node
 
+# Spectacle (étape 4)
+var spectacle := Spectacle.new()
+var lecture := false
+var enregistre := false
+var boucle := false
+var t_spec := 0.0
+var frise: Control
+var etat: Label
+var panneau: PanelContainer
+var champ_nom: LineEdit
+var liste_box: VBoxContainer
+
 var _capture := false   # outil de vérification (tools/capture.sh)
 var _capture_t := 0.0
 
@@ -157,6 +169,11 @@ func _placer() -> void:
 		m.set_shader_parameter("taille_jeu", taille)
 		m.set_shader_parameter("ligne_eau", ligne_eau)
 	mat_eau.set_shader_parameter("ville_pos", ville.position)
+	if frise:
+		frise.position = Vector2(0, taille.y - 12.0)
+		frise.size = Vector2(taille.x, 12.0)
+		etat.position = Vector2(3, taille.y - 26.0)
+		panneau.position = Vector2(floor(taille.x / 2.0 - 110.0), 40.0)
 
 
 func _interface() -> void:
@@ -193,15 +210,140 @@ func _interface() -> void:
 	ba.toggled.connect(func(on: bool): auto = on)
 	barre.add_child(ba)
 
+	# Spectacle : enregistrer, lire, arrêter, boucle, bouquet final, liste
+	var transport := HBoxContainer.new()
+	transport.theme = theme
+	transport.modulate = Color(1, 1, 1, 0.85)
+	transport.add_theme_constant_override("separation", 2)
+	lignes.add_child(transport)
+	_bouton(transport, "Enr.", func():
+		if not lecture:
+			t_spec = -0.001
+		lecture = true
+		enregistre = true)
+	_bouton(transport, "Lire", func():
+		t_spec = -0.001
+		lecture = true
+		enregistre = false)
+	_bouton(transport, "Stop", func():
+		lecture = false
+		enregistre = false
+		t_spec = 0.0)
+	var bb := _bouton(transport, "Boucle", func(): pass)
+	bb.toggle_mode = true
+	bb.toggled.connect(func(on: bool): boucle = on)
+	_bouton(transport, "Final", func():
+		var choix: Array = sim.noms.filter(func(n): return sim.d.bombes[n].motif != "comete")
+		spectacle.bouquet_final(choix, sim.rng))
+	_bouton(transport, "Spectacles", func():
+		panneau.visible = not panneau.visible
+		_remplir_liste())
+
+	frise = Control.new()
+	frise.set_script(load("res://scripts/frise.gd"))
+	frise.spectacle = spectacle
+	frise.sim = sim
+	couche.add_child(frise)
+	etat = Label.new()
+	etat.theme = theme
+	etat.modulate = Color(1, 0.85, 0.8, 0.9)
+	couche.add_child(etat)
+
+	panneau = PanelContainer.new()
+	panneau.theme = theme
+	panneau.visible = false
+	panneau.custom_minimum_size = Vector2(220, 0)
+	couche.add_child(panneau)
+	var vb := VBoxContainer.new()
+	panneau.add_child(vb)
+	champ_nom = LineEdit.new()
+	champ_nom.placeholder_text = "Nom du spectacle"
+	vb.add_child(champ_nom)
+	var hb := HBoxContainer.new()
+	vb.add_child(hb)
+	_bouton(hb, "Nouveau", func():
+		spectacle.tirs.clear()
+		spectacle.nom = ""
+		champ_nom.text = ""
+		lecture = false
+		enregistre = false)
+	_bouton(hb, "Sauver", func():
+		if champ_nom.text.strip_edges() != "":
+			spectacle.nom = champ_nom.text.strip_edges()
+		if spectacle.nom == "":
+			spectacle.nom = "Spectacle " + Time.get_datetime_string_from_system().replace("T", " ")
+		spectacle.sauver()
+		_remplir_liste())
+	_bouton(hb, "Fermer", func(): panneau.visible = false)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(0, 110)
+	vb.add_child(sc)
+	liste_box = VBoxContainer.new()
+	liste_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(liste_box)
+
+
+func _bouton(parent: Control, texte: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = texte
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+func _remplir_liste() -> void:
+	for c in liste_box.get_children():
+		c.queue_free()
+	for f in Spectacle.liste():
+		var ligne := HBoxContainer.new()
+		liste_box.add_child(ligne)
+		var l := Label.new()
+		l.text = f
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		ligne.add_child(l)
+		_bouton(ligne, "Ouvrir", func():
+			_ouvrir(Spectacle.charger(f)))
+		_bouton(ligne, "Renommer", func():
+			var n := champ_nom.text.strip_edges()
+			if n != "" and Spectacle.nom_fichier(n) != f:
+				var sp := Spectacle.charger(f)
+				sp.nom = n
+				sp.sauver()
+				Spectacle.effacer(f)
+				if spectacle.nom != "" and Spectacle.nom_fichier(spectacle.nom) == f:
+					spectacle.nom = n
+				_remplir_liste())
+		_bouton(ligne, "Effacer", func():
+			Spectacle.effacer(f)
+			_remplir_liste())
+
+
+func _ouvrir(sp: Spectacle) -> void:
+	spectacle.nom = sp.nom
+	spectacle.tirs = sp.tirs
+	champ_nom.text = sp.nom
+	lecture = false
+	enregistre = false
+	t_spec = 0.0
+	panneau.visible = false
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.pressed:
-		_tirer(type_choisi, event.position.x, event.position.y)
+		var graine := sim.rng.randi() & 0x7fffffff
+		var y := _tirer(type_choisi, event.position.x, event.position.y, graine)
+		if lecture and enregistre:
+			spectacle.ajouter(t_spec, type_choisi, event.position.x / taille.x, y / ligne_eau, graine)
 
 
-func _tirer(nom: String, x: float, y: float) -> void:
+## Tire une bombe ; la graine fixe ses couleurs et son point de départ. Renvoie la hauteur visée.
+func _tirer(nom: String, x: float, y: float, graine := 0) -> float:
 	y = min(y, ligne_eau - 40.0)
-	sim.tirer(nom, Vector2(x + sim.rng.randf_range(-4, 4), ligne_eau - 6.0), y)
+	var ecart := float(graine % 9) - 4.0 if graine else sim.rng.randf_range(-4, 4)
+	sim.tirer(nom, Vector2(x + ecart, ligne_eau - 6.0), y, graine)
+	return y
 
 
 func _process(delta: float) -> void:
@@ -217,6 +359,20 @@ func _process(delta: float) -> void:
 				_tirer(sim.noms[sim.rng.randi() % sim.noms.size()],
 					sim.rng.randf_range(20.0, taille.x - 20.0), sim.rng.randf_range(25.0, ligne_eau * 0.55))
 			prochain_auto = sim.rng.randf_range(0.3, 2.0)
+	if lecture:
+		var avant := t_spec
+		t_spec += dt
+		for t in spectacle.tirs:
+			if t.t > avant and t.t <= t_spec:
+				_tirer(t.bombe, t.fx * taille.x, t.fy * ligne_eau, t.graine)
+		if not enregistre and t_spec > spectacle.duree() + 4.0:
+			if boucle:
+				t_spec = -0.001
+			else:
+				lecture = false
+	frise.temps = max(t_spec, 0.0)
+	etat.text = ("● Enr. " if enregistre else ("▶ " if lecture else "")) + ("%.1f s" % max(t_spec, 0.0) if lecture else "") \
+		+ ("  " + spectacle.nom if spectacle.nom != "" else "")
 	sim.pas(dt)
 	if not sim.evenements.is_empty():
 		sons.evenements(sim.evenements, ligne_eau)

@@ -33,6 +33,7 @@ var p_type := PackedInt32Array()
 var p_bombe := PackedInt32Array()    # index dans noms
 var p_eclat := PackedInt32Array()    # identifiant de l'éclat (lumière), -1 sinon
 var p_gros := PackedByteArray()
+var p_graine := PackedInt32Array()  # (bombes) graine des couleurs, pour rejouer un spectacle à l'identique
 var p_lueur := PackedColorArray()    # couleur affichée (HDR), calculée à chaque pas
 
 # Éclats : sources de lumière. {id, pos, coul, flash, age, somme, pos_somme, coul_somme, energie, rayon}
@@ -60,7 +61,7 @@ func _init(donnees: Dictionary, graine := 0) -> void:
 
 
 ## Tire une bombe depuis depart ; elle éclate à la hauteur cible_y (sommet de sa course).
-func tirer(nom: String, depart: Vector2, cible_y: float) -> void:
+func tirer(nom: String, depart: Vector2, cible_y: float, graine := 0) -> void:
 	var b: Dictionary = d.bombes[nom]
 	var h: float = max(depart.y - cible_y, 10.0)
 	if b.motif == "comete":
@@ -69,6 +70,7 @@ func tirer(nom: String, depart: Vector2, cible_y: float) -> void:
 	var v0: float = sqrt(2.0 * d.physique.gravite_bombe * h)
 	_ajouter(BOMBE, depart, Vector2(rng.randf_range(-3.0, 3.0), -v0), 99.0, CHAUD, 1.5,
 		0.0, b.trainee_montee, noms.find(nom), -1, false)
+	p_graine[p_graine.size() - 1] = graine if graine else rng.randi() & 0x7fffffff
 	var e := _nouvel_eclat(depart, FLAMME, d.lumiere.flash_depart)
 	e.flash_duree = d.lumiere.flash_depart_duree
 	_fumee_ajouter(depart, 4.0, d.fumee.densite, Vector2(0, -6))
@@ -162,6 +164,7 @@ func _ajouter(t: int, pos: Vector2, vit: Vector2, vie: float, coul: Color, inten
 	p_bombe.push_back(bombe)
 	p_eclat.push_back(eclat)
 	p_gros.push_back(1 if gros else 0)
+	p_graine.push_back(0)
 	p_lueur.push_back(Color(0, 0, 0))
 
 
@@ -182,6 +185,7 @@ func _retirer(i: int) -> void:
 		p_bombe[i] = p_bombe[n]
 		p_eclat[i] = p_eclat[n]
 		p_gros[i] = p_gros[n]
+		p_graine[i] = p_graine[n]
 		p_lueur[i] = p_lueur[n]
 	p_pos.resize(n)
 	p_prec.resize(n)
@@ -197,6 +201,7 @@ func _retirer(i: int) -> void:
 	p_bombe.resize(n)
 	p_eclat.resize(n)
 	p_gros.resize(n)
+	p_graine.resize(n)
 	p_lueur.resize(n)
 
 
@@ -245,11 +250,9 @@ func _lueur(i: int) -> Color:
 func _eclater(i: int) -> void:
 	var nom: String = noms[p_bombe[i]]
 	var b: Dictionary = d.bombes[nom]
-	var comps: Array = b.compositions
-	var comp1: Dictionary = d.compositions[comps[rng.randi() % comps.size()]]
-	var comp2 := comp1
-	if rng.randf() < b.deux_couleurs:
-		comp2 = d.compositions[comps[rng.randi() % comps.size()]]
+	var ch := choix(b, p_graine[i])
+	var comp1: Dictionary = ch.c1
+	var comp2: Dictionary = ch.c2
 	var centre := p_pos[i]
 	var e := _nouvel_eclat(centre, _couleur(comp1), d.lumiere.flash)
 	evenements.append({"type": "eclatement", "pos": centre, "bombe": nom})
@@ -258,10 +261,8 @@ func _eclater(i: int) -> void:
 	var gros: bool = b.get("gros", false)
 	var phase := rng.randf() * TAU
 	_plan_anneau()
-	var vire: bool = rng.randf() < b.get("vire", 0.0)
-	var comp_vire: Dictionary = d.compositions[comps[rng.randi() % comps.size()]]
-	if vire and comp_vire == comp1:
-		comp_vire = d.compositions["baryum" if comp1 != d.compositions["baryum"] else "strontium"]
+	var vire: bool = ch.vire
+	var comp_vire: Dictionary = ch.cv
 	for k in n:
 		var dir: Vector2
 		if b.motif == "anneau":
@@ -283,8 +284,7 @@ func _eclater(i: int) -> void:
 			p_coul2[p_coul2.size() - 1] = _couleur(comp_vire)
 	if b.has("pistil"):
 		var P: Dictionary = b.pistil
-		var autres := comps.filter(func(x): return d.compositions[x] != comp1)
-		var compp: Dictionary = d.compositions[autres[rng.randi() % autres.size()]] if autres.size() > 0 else comp1
+		var compp: Dictionary = ch.pistil
 		for k in int(P.etoiles):
 			var z := rng.randf_range(-1.0, 1.0)
 			var phi := rng.randf() * TAU
@@ -342,6 +342,28 @@ func _cometes(b: Dictionary, nom: String, depart: Vector2, h: float) -> void:
 			rng.randf_range(vie[0], vie[1]), _couleur(comp), comp.intensite, b.frein, b.trainee,
 			noms.find(nom), e.id, true)
 	_fumee_ajouter(depart, 4.0, d.fumee.densite, Vector2(0, -6))
+
+
+## Couleurs d'une bombe, tirées d'après sa graine (même graine = mêmes couleurs).
+func choix(b: Dictionary, graine: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = graine
+	var comps: Array = b.compositions
+	var c1: Dictionary = d.compositions[comps[r.randi() % comps.size()]]
+	var c2 := c1
+	if r.randf() < b.get("deux_couleurs", 0.0):
+		c2 = d.compositions[comps[r.randi() % comps.size()]]
+	var vire: bool = r.randf() < b.get("vire", 0.0)
+	var cv: Dictionary = d.compositions[comps[r.randi() % comps.size()]]
+	if vire and cv == c1:
+		cv = d.compositions["baryum" if c1 != d.compositions["baryum"] else "strontium"]
+	var autres := comps.filter(func(x): return d.compositions[x] != c1)
+	var cp: Dictionary = d.compositions[autres[r.randi() % autres.size()]] if autres.size() > 0 else c1
+	return {"c1": c1, "c2": c2, "vire": vire, "cv": cv, "pistil": cp}
+
+
+func couleur_tir(nom: String, graine: int) -> Color:
+	return _couleur(choix(d.bombes[nom], graine).c1)
 
 
 func _couleur(comp: Dictionary) -> Color:
