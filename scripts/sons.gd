@@ -40,7 +40,7 @@ func preparer(donnees: Dictionary) -> void:
 
 func generer() -> void:
 	sons["boum"] = _wav(0.5, _boum)
-	sons["sifflement"] = _wav(1.4, _sifflement)
+	sons["sifflement"] = _wav(1.6, _sifflement)
 	sons["detonation"] = _wav(2.6, _detonation.bind(1.0))
 	sons["detonation_loin"] = _wav(2.6, _detonation.bind(0.0))
 	sons["pop"] = _wav(0.05, _pop)
@@ -61,7 +61,7 @@ func evenements(evs: Array, ligne_eau: float) -> void:
 			"depart":
 				_programmer(retard, "boum", vol - 4.0, rng.randf_range(0.85, 1.15))
 				if rng.randf() < b.get("siffle", 0.0):
-					_programmer(retard, "sifflement", vol - 8.0, clampf(1.4 / ev.montee, 0.8, 1.6))
+					_programmer(retard, "sifflement", vol - 8.0, clampf(1.6 / ev.montee, 0.9, 1.25))
 			"comete":
 				_programmer(retard, "boum", vol - 6.0, rng.randf_range(1.1, 1.3))
 				_programmer(retard, "souffle", vol - 5.0, rng.randf_range(0.9, 1.1))
@@ -127,17 +127,25 @@ func _boum(n: int) -> PackedFloat32Array:
 	return e
 
 
-## Sifflement : note qui monte, légèrement vibrée, avec du souffle.
+## Sifflement : comme une vraie composition sifflante, note riche en harmoniques
+## qui monte, avec un frémissement irrégulier (pas de vibrato régulier).
 func _sifflement(n: int) -> PackedFloat32Array:
 	var e := PackedFloat32Array()
 	e.resize(n)
+	var duree := float(n) / FREQ
 	var ph := 0.0
+	var tremble := 0.0
+	var souffle := 0.0
 	for k in n:
 		var t := float(k) / FREQ
-		var u := t / 1.4
-		ph += TAU * (1300.0 + 1500.0 * u + 40.0 * sin(t * 38.0)) / FREQ
-		var env := minf(t / 0.08, 1.0) * minf((1.4 - t) / 0.15, 1.0)
-		e[k] = (sin(ph) * 0.35 + rng.randf_range(-1, 1) * 0.06) * env
+		var u := t / duree
+		tremble += 0.002 * (rng.randf_range(-1, 1) - tremble)
+		var f := 900.0 + 1300.0 * sqrt(u) + tremble * 900.0
+		ph += TAU * f / FREQ
+		var ton := sin(ph) + 0.45 * sin(2.0 * ph) + 0.2 * sin(3.0 * ph)
+		souffle += 0.3 * (rng.randf_range(-1, 1) - souffle)
+		var env := minf(t / 0.06, 1.0) * minf((duree - t) / 0.12, 1.0) * (0.85 + 0.15 * sin(t * 23.0 + tremble * 40.0))
+		e[k] = (ton * 0.22 + souffle * 0.12) * env
 	return e
 
 
