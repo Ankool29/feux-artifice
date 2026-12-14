@@ -10,8 +10,8 @@ config/features=PackedStringArray("4.5", "Mobile")
 
 [display]
 
-window/size/viewport_width=384
-window/size/viewport_height=216
+window/size/viewport_width=576
+window/size/viewport_height=324
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/stretch/scale_mode="integer"

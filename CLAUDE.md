@@ -13,7 +13,7 @@ Godot 4.5, GDScript, rendu Mobile, paysage, cible Galaxy S25 Ultra. Le joueur pa
 
 ## Architecture
 - Simulation séparée de l'affichage ; tous les réglages dans `data/bombes.json`.
-- Monde en pixels du jeu (étirement canvas_items, échelle entière, aspect expand : 520×240 sur le S25 Ultra).
+- Monde en pixels du jeu (étirement canvas_items, échelle entière, aspect expand : base 576×324, 780×360 sur le S25 Ultra (×4)).
 
 ## Plan du code
 - `scripts/sim_feux.gd` (`SimFeux`) : particules en tableaux parallèles (bombes, étoiles, escarbilles, éclairs du crépitant) ; motifs sphère, plan, anneau, pistil, comètes ; virage de couleur, éclats = sources de lumière (flash + somme des étoiles), fumée, vent.

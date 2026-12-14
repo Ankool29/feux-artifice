@@ -81,7 +81,7 @@
       "nom": "Pivoine",
       "motif": "sphere",
       "etoiles": 110,
-      "vitesse": 92.0,
+      "vitesse": 115.0,
       "vie": [
         1.3,
         1.8
@@ -109,7 +109,7 @@
       "nom": "Chrysanthème",
       "motif": "sphere",
       "etoiles": 90,
-      "vitesse": 94.0,
+      "vitesse": 117.5,
       "vie": [
         1.4,
         1.9
@@ -135,7 +135,7 @@
       "nom": "Saule",
       "motif": "sphere",
       "etoiles": 80,
-      "vitesse": 70.0,
+      "vitesse": 87.5,
       "vie": [
         3.6,
         4.6
@@ -157,7 +157,7 @@
       "nom": "Palmier",
       "motif": "plan",
       "etoiles": 11,
-      "vitesse": 105.0,
+      "vitesse": 131.2,
       "vie": [
         1.9,
         2.5
@@ -180,7 +180,7 @@
       "nom": "Crépitant",
       "motif": "sphere",
       "etoiles": 55,
-      "vitesse": 80.0,
+      "vitesse": 100.0,
       "vie": [
         1.0,
         1.7
@@ -210,7 +210,7 @@
       "nom": "Anneau",
       "motif": "anneau",
       "etoiles": 44,
-      "vitesse": 88.0,
+      "vitesse": 110.0,
       "vie": [
         1.3,
         1.8
@@ -238,7 +238,7 @@
       "nom": "Pistil",
       "motif": "sphere",
       "etoiles": 100,
-      "vitesse": 92.0,
+      "vitesse": 115.0,
       "vie": [
         1.3,
         1.8
@@ -273,7 +273,7 @@
         3,
         5
       ],
-      "vitesse": 150.0,
+      "vitesse": 187.5,
       "eventail": 40.0,
       "vie": [
         1.8,
@@ -302,8 +302,8 @@
     "flash_depart": 0.35,
     "par_etoile": 0.006,
     "energie_max": 1.6,
-    "rayon_base": 70.0,
-    "rayon_croissance": 45.0,
+    "rayon_base": 85.0,
+    "rayon_croissance": 55.0,
     "ville": 0.8,
     "flash_depart_duree": 0.06
   },
@@ -313,12 +313,12 @@
     "proba_montee": 0.25,
     "densite": 0.32,
     "duree": 14.0,
-    "expansion": 2.2,
+    "expansion": 2.8,
     "max": 320
   },
   "son": {
     "distance": 320.0,
-    "metres_par_px": 1.5,
+    "metres_par_px": 1.0,
     "vitesse_son": 343.0,
     "volume_db": -3.0,
     "seuil_loin": 380.0,

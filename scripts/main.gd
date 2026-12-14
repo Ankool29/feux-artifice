@@ -3,7 +3,7 @@ extends Node2D
 ## Ordre de dessin : ciel → fumée → étincelles (vue persistante) → ville → eau (reflète tout).
 
 const VILLE_BAS := 80.0        # ligne du quai dans textures/ville.png
-const HAUTEUR_EAU := 34.0
+const HAUTEUR_EAU := 46.0
 const DEMI_VIE_TRAINEE := 0.02  # persistance des étincelles (s)
 
 var sim: SimFeux
@@ -163,7 +163,7 @@ func _interface() -> void:
 	var couche := CanvasLayer.new()
 	add_child(couche)
 	var theme := Theme.new()
-	theme.default_font_size = 8
+	theme.default_font_size = 11
 	var lignes := VBoxContainer.new()
 	lignes.theme = theme
 	lignes.position = Vector2(3, 3)
