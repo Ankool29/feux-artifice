@@ -1,0 +1,55 @@
+{
+  "physique": {
+    "gravite": 26.0,
+    "gravite_bombe": 120.0,
+    "vent": [3.0, 4.0, 2.0],
+    "suivi_vent_etoile": 0.1,
+    "suivi_vent_escarbille": 0.6,
+    "allumage": 0.07
+  },
+  "compositions": {
+    "strontium": { "nom": "Rouge (strontium)", "couleur": [1.0, 0.10, 0.06], "intensite": 2.8 },
+    "baryum": { "nom": "Vert (baryum)", "couleur": [0.35, 1.0, 0.30], "intensite": 2.6 },
+    "cuivre": { "nom": "Bleu (cuivre)", "couleur": [0.22, 0.40, 1.0], "intensite": 2.0 },
+    "sodium": { "nom": "Jaune (sodium)", "couleur": [1.0, 0.72, 0.20], "intensite": 3.0 },
+    "violet": { "nom": "Violet (strontium + cuivre)", "couleur": [0.75, 0.25, 1.0], "intensite": 2.2 },
+    "magnesium": { "nom": "Blanc (magnésium)", "couleur": [1.0, 0.97, 0.90], "intensite": 3.4 },
+    "charbon": { "nom": "Or (charbon de bois)", "couleur": [1.0, 0.55, 0.18], "intensite": 2.2 }
+  },
+  "bombes": {
+    "pivoine": {
+      "nom": "Pivoine", "motif": "sphere", "etoiles": 110, "vitesse": 92.0, "vie": [1.3, 1.8],
+      "frein": 0.018, "trainee": 0.0, "escarbille_vie": [0.3, 0.6], "trainee_montee": 25.0,
+      "deux_couleurs": 0.35,
+      "compositions": ["strontium", "baryum", "cuivre", "sodium", "violet", "magnesium"]
+    },
+    "chrysantheme": {
+      "nom": "Chrysanthème", "motif": "sphere", "etoiles": 90, "vitesse": 94.0, "vie": [1.4, 1.9],
+      "frein": 0.018, "trainee": 14.0, "escarbille_vie": [0.35, 0.8], "trainee_montee": 25.0,
+      "deux_couleurs": 0.0,
+      "compositions": ["strontium", "baryum", "cuivre", "violet", "magnesium"]
+    },
+    "saule": {
+      "nom": "Saule", "motif": "sphere", "etoiles": 80, "vitesse": 70.0, "vie": [3.6, 4.6],
+      "frein": 0.03, "trainee": 14.0, "escarbille_vie": [1.0, 2.0], "trainee_montee": 25.0,
+      "deux_couleurs": 0.0,
+      "compositions": ["charbon"]
+    },
+    "palmier": {
+      "nom": "Palmier", "motif": "plan", "etoiles": 11, "vitesse": 105.0, "vie": [1.9, 2.5],
+      "frein": 0.012, "trainee": 85.0, "escarbille_vie": [0.6, 1.3], "trainee_montee": 70.0,
+      "deux_couleurs": 0.0, "gros": true,
+      "compositions": ["charbon"]
+    }
+  },
+  "escarbille": { "intensite": 0.5, "frein": 0.08 },
+  "lumiere": {
+    "flash": 2.6, "flash_duree": 0.08, "flash_depart": 1.0,
+    "par_etoile": 0.006, "energie_max": 2.2, "rayon_base": 70.0, "rayon_croissance": 45.0,
+    "ville": 1.8
+  },
+  "fumee": {
+    "par_eclat": 9, "proba_etoile": 0.12, "proba_montee": 0.25,
+    "densite": 0.32, "duree": 14.0, "expansion": 2.2, "max": 320
+  }
+}

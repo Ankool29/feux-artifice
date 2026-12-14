@@ -1,0 +1,22 @@
+# Vérification à chaque push : Godot 4.5 sans écran, chargement des scripts et simulation.
+name: Vérification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.5-stable/Godot_v4.5-stable_linux.x86_64.zip
+          unzip -q godot.zip
+          mv Godot_v4.5-stable_linux.x86_64 godot
+      - name: Import du projet
+        run: timeout 300 ./godot --headless --import --path . || true
+      - name: Vérification
+        run: |
+          timeout 300 ./godot --headless --path . -s res://tools/verif.gd 2>&1 | tee verif.txt
+          if grep -qE "SCRIPT ERROR|Parse Error|ERREUR" verif.txt; then exit 1; fi

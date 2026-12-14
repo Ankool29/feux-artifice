@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./**/*.png)",
+      "Read(./**/*.import)",
+      "Read(./**/*.res)",
+      "Read(./**/*.bin)"
+    ]
+  }
+}
