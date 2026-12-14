@@ -25,6 +25,7 @@ var tex_ville: Texture2D
 var eau: ColorRect
 var mat_eau: ShaderMaterial
 var lampes: Array[PointLight2D] = []
+var sons: Node
 
 var _capture := false   # outil de vérification (tools/capture.sh)
 var _capture_t := 0.0
@@ -134,6 +135,11 @@ func _ready() -> void:
 		add_child(l)
 		lampes.append(l)
 
+	sons = Node.new()
+	sons.set_script(load("res://scripts/sons.gd"))
+	add_child(sons)
+	sons.preparer(sim.d)
+
 	_interface()
 	get_viewport().size_changed.connect(_placer)
 	_placer()
@@ -212,6 +218,9 @@ func _process(delta: float) -> void:
 					sim.rng.randf_range(20.0, taille.x - 20.0), sim.rng.randf_range(25.0, ligne_eau * 0.55))
 			prochain_auto = sim.rng.randf_range(0.3, 2.0)
 	sim.pas(dt)
+	if not sim.evenements.is_empty():
+		sons.evenements(sim.evenements, ligne_eau)
+		sim.evenements.clear()
 
 	var f := pow(0.5, dt / DEMI_VIE_TRAINEE)
 	fondu.color = Color(f, f, f, f)

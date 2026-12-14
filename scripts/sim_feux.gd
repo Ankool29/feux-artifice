@@ -10,6 +10,7 @@ enum { ETOILE, ESCARBILLE, BOMBE, ECLAIR }
 const BLANC := Color(1.0, 1.0, 1.0)
 const CHAUD := Color(1.0, 0.78, 0.45)   # escarbille fraîche (~2200 K)
 const BRAISE := Color(0.9, 0.28, 0.05)  # escarbille qui refroidit
+const FLAMME := Color(1.0, 0.55, 0.2)   # éclair de départ du mortier
 
 var d: Dictionary
 var noms: Array = []          # noms des bombes, dans l'ordre du fichier
@@ -38,6 +39,7 @@ var p_lueur := PackedColorArray()    # couleur affichée (HDR), calculée à cha
 var eclats: Array = []
 var _id_eclat := 0
 var lumieres: Array = []   # les NB_LUMIERES éclats les plus lumineux
+var evenements: Array = [] # départs, éclatements, crépitements (pour le son), vidés par l'affichage
 
 # Fumée
 var f_pos := PackedVector2Array()
@@ -67,9 +69,10 @@ func tirer(nom: String, depart: Vector2, cible_y: float) -> void:
 	var v0: float = sqrt(2.0 * d.physique.gravite_bombe * h)
 	_ajouter(BOMBE, depart, Vector2(rng.randf_range(-3.0, 3.0), -v0), 99.0, CHAUD, 1.5,
 		0.0, b.trainee_montee, noms.find(nom), -1, false)
-	var e := _nouvel_eclat(depart, CHAUD, d.lumiere.flash_depart)
-	e.flash_duree = 0.15
+	var e := _nouvel_eclat(depart, FLAMME, d.lumiere.flash_depart)
+	e.flash_duree = d.lumiere.flash_depart_duree
 	_fumee_ajouter(depart, 4.0, d.fumee.densite, Vector2(0, -6))
+	evenements.append({"type": "depart", "pos": depart, "bombe": nom, "montee": v0 / d.physique.gravite_bombe})
 
 
 func pas(dt: float) -> void:
@@ -249,6 +252,7 @@ func _eclater(i: int) -> void:
 		comp2 = d.compositions[comps[rng.randi() % comps.size()]]
 	var centre := p_pos[i]
 	var e := _nouvel_eclat(centre, _couleur(comp1), d.lumiere.flash)
+	evenements.append({"type": "eclatement", "pos": centre, "bombe": nom})
 	var n: int = b.etoiles
 	var vie: Array = b.vie
 	var gros: bool = b.get("gros", false)
@@ -314,6 +318,7 @@ func _anneau(k: int, n: int, phase: float) -> Vector2:
 ## Crépitant : l'étoile se brise en petits éclats blancs très brefs.
 func _crepiter(i: int, C: Dictionary) -> void:
 	var vie: Array = C.vie
+	evenements.append({"type": "crepite", "pos": p_pos[i]})
 	for k in int(C.eclats):
 		var ang := rng.randf() * TAU
 		var vit: Vector2 = p_vit[i] * 0.3 + Vector2(cos(ang), sin(ang)) * C.vitesse * rng.randf_range(0.5, 1.0)
@@ -324,14 +329,16 @@ func _crepiter(i: int, C: Dictionary) -> void:
 ## Comètes : grosses étoiles tirées du sol en éventail, longue queue, sans éclatement.
 func _cometes(b: Dictionary, nom: String, depart: Vector2, h: float) -> void:
 	var comp: Dictionary = d.compositions[b.compositions[0]]
-	var e := _nouvel_eclat(depart, _couleur(comp), d.lumiere.flash_depart)
-	e.flash_duree = 0.15
+	var e := _nouvel_eclat(depart, FLAMME, d.lumiere.flash_depart)
+	e.flash_duree = d.lumiere.flash_depart_duree
+	evenements.append({"type": "comete", "pos": depart, "bombe": nom})
 	var n := rng.randi_range(int(b.etoiles[0]), int(b.etoiles[1]))
 	var v0: float = b.vitesse * sqrt(h / 120.0)
 	var vie: Array = b.vie
 	for k in n:
 		var ang := -PI / 2.0 + deg_to_rad(b.eventail) * ((k + 0.5) / n - 0.5) + rng.randf_range(-0.05, 0.05)
-		_ajouter(ETOILE, depart, Vector2(cos(ang), sin(ang)) * v0 * rng.randf_range(0.93, 1.05),
+		var dep := depart + Vector2(rng.randf_range(-10.0, 10.0), rng.randf_range(-2.0, 2.0))
+		_ajouter(ETOILE, dep, Vector2(cos(ang), sin(ang)) * v0 * rng.randf_range(0.93, 1.05),
 			rng.randf_range(vie[0], vie[1]), _couleur(comp), comp.intensite, b.frein, b.trainee,
 			noms.find(nom), e.id, true)
 	_fumee_ajouter(depart, 4.0, d.fumee.densite, Vector2(0, -6))

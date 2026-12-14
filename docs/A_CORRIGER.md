@@ -5,3 +5,4 @@
 - Particules plafonnées à 5000 (saule + palmier en même temps s'en approchent) ; simulation ~1,6 ms par pas sur le serveur, à mesurer sur téléphone.
 - Étape 2 : vert, jaune et violet saturaient en blanc au cœur des étoiles ; couleurs resserrées, à juger sur téléphone.
 - Si le plafond de 5000 particules est atteint, une étoile qui vire peut donner sa seconde couleur à la particule précédente (sans gravité).
+- Étape 3 : sons réglés à l'aveugle (niveaux vérifiés, pas l'écoute) ; volumes et timbres à ajuster après écoute sur téléphone.

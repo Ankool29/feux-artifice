@@ -102,7 +102,8 @@
         "violet",
         "magnesium"
       ],
-      "vire": 0.3
+      "vire": 0.3,
+      "siffle": 0.3
     },
     "chrysantheme": {
       "nom": "Chrysanthème",
@@ -127,7 +128,8 @@
         "cuivre",
         "violet",
         "magnesium"
-      ]
+      ],
+      "siffle": 0.3
     },
     "saule": {
       "nom": "Saule",
@@ -148,7 +150,8 @@
       "deux_couleurs": 0.0,
       "compositions": [
         "charbon"
-      ]
+      ],
+      "son_trainee": "gresil"
     },
     "palmier": {
       "nom": "Palmier",
@@ -170,7 +173,8 @@
       "gros": true,
       "compositions": [
         "charbon"
-      ]
+      ],
+      "son_trainee": "gresil"
     },
     "crepitant": {
       "nom": "Crépitant",
@@ -227,7 +231,8 @@
         "sodium",
         "violet",
         "magnesium"
-      ]
+      ],
+      "siffle": 0.3
     },
     "pistil": {
       "nom": "Pistil",
@@ -258,7 +263,8 @@
         "sodium",
         "violet",
         "magnesium"
-      ]
+      ],
+      "siffle": 0.3
     },
     "comete": {
       "nom": "Comètes",
@@ -293,12 +299,13 @@
   "lumiere": {
     "flash": 1.6,
     "flash_duree": 0.08,
-    "flash_depart": 1.0,
+    "flash_depart": 0.35,
     "par_etoile": 0.006,
     "energie_max": 1.6,
     "rayon_base": 70.0,
     "rayon_croissance": 45.0,
-    "ville": 0.8
+    "ville": 0.8,
+    "flash_depart_duree": 0.06
   },
   "fumee": {
     "par_eclat": 9,
@@ -308,5 +315,13 @@
     "duree": 14.0,
     "expansion": 2.2,
     "max": 320
+  },
+  "son": {
+    "distance": 320.0,
+    "metres_par_px": 1.5,
+    "vitesse_son": 343.0,
+    "volume_db": -3.0,
+    "seuil_loin": 380.0,
+    "echo": 0.22
   }
 }

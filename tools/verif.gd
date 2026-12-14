@@ -28,6 +28,12 @@ func _init() -> void:
 				maxl = max(maxl, L.energie)
 		print("particules max : ", maxp, " | fumée : ", sim.f_pos.size(), " | énergie max : ", snappedf(maxl, 0.01),
 			" | temps moyen par pas : ", (Time.get_ticks_usec() - t0) / 600, " µs")
+		var sons = load("res://scripts/sons.gd").new()
+		var t1 := Time.get_ticks_msec()
+		sons.rng.seed = 1
+		sons.generer()
+		print("sons fabriqués en ", Time.get_ticks_msec() - t1, " ms : ", sons.sons.keys())
+		sons.free()
 		if maxp < 100:
 			print("ERREUR : pas d'éclatement")
 			erreurs += 1
