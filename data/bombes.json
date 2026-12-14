@@ -44,9 +44,9 @@
   },
   "escarbille": { "intensite": 0.5, "frein": 0.08 },
   "lumiere": {
-    "flash": 2.6, "flash_duree": 0.08, "flash_depart": 1.0,
-    "par_etoile": 0.006, "energie_max": 2.2, "rayon_base": 70.0, "rayon_croissance": 45.0,
-    "ville": 1.8
+    "flash": 1.6, "flash_duree": 0.08, "flash_depart": 1.0,
+    "par_etoile": 0.006, "energie_max": 1.6, "rayon_base": 70.0, "rayon_croissance": 45.0,
+    "ville": 0.8
   },
   "fumee": {
     "par_eclat": 9, "proba_etoile": 0.12, "proba_montee": 0.25,
