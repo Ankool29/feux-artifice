@@ -128,7 +128,7 @@ func _boum(n: int) -> PackedFloat32Array:
 
 
 ## Sifflement : comme une vraie composition sifflante, note riche en harmoniques
-## qui monte, avec un frémissement irrégulier (pas de vibrato régulier).
+## qui descend vers le grave (choix du joueur), avec un frémissement irrégulier (pas de vibrato régulier).
 func _sifflement(n: int) -> PackedFloat32Array:
 	var e := PackedFloat32Array()
 	e.resize(n)
@@ -140,7 +140,7 @@ func _sifflement(n: int) -> PackedFloat32Array:
 		var t := float(k) / FREQ
 		var u := t / duree
 		tremble += 0.002 * (rng.randf_range(-1, 1) - tremble)
-		var f := 900.0 + 1300.0 * sqrt(u) + tremble * 900.0
+		var f := 2200.0 - 1300.0 * sqrt(u) + tremble * 900.0
 		ph += TAU * f / FREQ
 		var ton := sin(ph) + 0.45 * sin(2.0 * ph) + 0.2 * sin(3.0 * ph)
 		souffle += 0.3 * (rng.randf_range(-1, 1) - souffle)
