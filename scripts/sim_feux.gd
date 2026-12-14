@@ -5,7 +5,7 @@ extends RefCounted
 
 const MAX_PARTICULES := 5000
 const NB_LUMIERES := 8
-enum { ETOILE, ESCARBILLE, BOMBE }
+enum { ETOILE, ESCARBILLE, BOMBE, ECLAIR }
 
 const BLANC := Color(1.0, 1.0, 1.0)
 const CHAUD := Color(1.0, 0.78, 0.45)   # escarbille fraîche (~2200 K)
@@ -24,6 +24,7 @@ var p_vit := PackedVector2Array()
 var p_age := PackedFloat32Array()
 var p_vie := PackedFloat32Array()
 var p_coul := PackedColorArray()     # couleur de la composition
+var p_coul2 := PackedColorArray()    # couleur après virage (= p_coul si l'étoile ne vire pas)
 var p_int := PackedFloat32Array()    # intensité nominale
 var p_frein := PackedFloat32Array()
 var p_trainee := PackedFloat32Array()  # escarbilles émises par seconde
@@ -60,6 +61,9 @@ func _init(donnees: Dictionary, graine := 0) -> void:
 func tirer(nom: String, depart: Vector2, cible_y: float) -> void:
 	var b: Dictionary = d.bombes[nom]
 	var h: float = max(depart.y - cible_y, 10.0)
+	if b.motif == "comete":
+		_cometes(b, nom, depart, h)
+		return
 	var v0: float = sqrt(2.0 * d.physique.gravite_bombe * h)
 	_ajouter(BOMBE, depart, Vector2(rng.randf_range(-3.0, 3.0), -v0), 99.0, CHAUD, 1.5,
 		0.0, b.trainee_montee, noms.find(nom), -1, false)
@@ -110,6 +114,10 @@ func pas(dt: float) -> void:
 				var b: Dictionary = d.bombes[noms[p_bombe[i]]]
 				_emettre(i, dt, b.escarbille_vie)
 			if p_age[i] >= p_vie[i]:
+				if t == ETOILE:
+					var bm: Dictionary = d.bombes[noms[p_bombe[i]]]
+					if bm.has("crepite"):
+						_crepiter(i, bm.crepite)
 				if t == ETOILE and rng.randf() < d.fumee.proba_etoile:
 					_fumee_ajouter(p_pos[i], 3.0, d.fumee.densite * 0.7, p_vit[i] * 0.2)
 				_retirer(i)
@@ -143,6 +151,7 @@ func _ajouter(t: int, pos: Vector2, vit: Vector2, vie: float, coul: Color, inten
 	p_age.push_back(0.0)
 	p_vie.push_back(vie)
 	p_coul.push_back(coul)
+	p_coul2.push_back(coul)
 	p_int.push_back(intensite)
 	p_frein.push_back(frein)
 	p_trainee.push_back(trainee)
@@ -162,6 +171,7 @@ func _retirer(i: int) -> void:
 		p_age[i] = p_age[n]
 		p_vie[i] = p_vie[n]
 		p_coul[i] = p_coul[n]
+		p_coul2[i] = p_coul2[n]
 		p_int[i] = p_int[n]
 		p_frein[i] = p_frein[n]
 		p_trainee[i] = p_trainee[n]
@@ -176,6 +186,7 @@ func _retirer(i: int) -> void:
 	p_age.resize(n)
 	p_vie.resize(n)
 	p_coul.resize(n)
+	p_coul2.resize(n)
 	p_int.resize(n)
 	p_frein.resize(n)
 	p_trainee.resize(n)
@@ -210,7 +221,12 @@ func _lueur(i: int) -> Color:
 			var chaud := 1.0 - t
 			c = BRAISE.lerp(CHAUD, chaud * chaud)
 			force *= chaud * (0.55 + 0.45 * rng.randf())
+		ECLAIR:
+			c = BLANC
+			force *= 1.0 - t
 		ETOILE:
+			if p_coul2[i] != c:
+				c = c.lerp(p_coul2[i], smoothstep(0.35, 0.5, t))
 			var al: float = d.physique.allumage
 			if a < al:
 				c = BLANC.lerp(c, a / al)
@@ -237,9 +253,16 @@ func _eclater(i: int) -> void:
 	var vie: Array = b.vie
 	var gros: bool = b.get("gros", false)
 	var phase := rng.randf() * TAU
+	_plan_anneau()
+	var vire: bool = rng.randf() < b.get("vire", 0.0)
+	var comp_vire: Dictionary = d.compositions[comps[rng.randi() % comps.size()]]
+	if vire and comp_vire == comp1:
+		comp_vire = d.compositions["baryum" if comp1 != d.compositions["baryum"] else "strontium"]
 	for k in n:
 		var dir: Vector2
-		if b.motif == "plan":
+		if b.motif == "anneau":
+			dir = _anneau(k, n, phase)
+		elif b.motif == "plan":
 			var ang := phase + TAU * k / n + rng.randf_range(-0.12, 0.12)
 			dir = Vector2(cos(ang), sin(ang)) * rng.randf_range(0.75, 1.0)
 		else:
@@ -252,9 +275,66 @@ func _eclater(i: int) -> void:
 		var vit: Vector2 = p_vit[i] * 0.3 + dir * b.vitesse * rng.randf_range(0.92, 1.05)
 		_ajouter(ETOILE, centre, vit, rng.randf_range(vie[0], vie[1]), _couleur(comp), comp.intensite,
 			b.frein, b.trainee, p_bombe[i], e.id, gros)
+		if vire:
+			p_coul2[p_coul2.size() - 1] = _couleur(comp_vire)
+	if b.has("pistil"):
+		var P: Dictionary = b.pistil
+		var autres := comps.filter(func(x): return d.compositions[x] != comp1)
+		var compp: Dictionary = d.compositions[autres[rng.randi() % autres.size()]] if autres.size() > 0 else comp1
+		for k in int(P.etoiles):
+			var z := rng.randf_range(-1.0, 1.0)
+			var phi := rng.randf() * TAU
+			var r := sqrt(1.0 - z * z)
+			var vit: Vector2 = p_vit[i] * 0.3 + Vector2(cos(phi) * r, sin(phi) * r) * b.vitesse * P.vitesse
+			_ajouter(ETOILE, centre, vit, rng.randf_range(vie[0], vie[1]) * P.vie, _couleur(compp), compp.intensite,
+				b.frein, 0.0, p_bombe[i], e.id, false)
 	for k in int(d.fumee.par_eclat):
 		var o := Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 8.0
 		_fumee_ajouter(centre + o, rng.randf_range(4.0, 7.0), d.fumee.densite, o * 0.8)
+
+
+## Anneau : cercle dans un plan incliné au hasard, vu de face (ellipse).
+var _u := Vector3.RIGHT
+var _v := Vector3.UP
+
+func _plan_anneau() -> void:
+	var nrm := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
+	if nrm.length() < 0.5:
+		nrm = Vector3.BACK
+	_u = nrm.cross(Vector3.UP if abs(nrm.y) < 0.9 else Vector3.RIGHT).normalized()
+	_v = nrm.cross(_u)
+
+
+func _anneau(k: int, n: int, phase: float) -> Vector2:
+	var a := phase + TAU * k / n
+	var p := _u * cos(a) + _v * sin(a)
+	return Vector2(p.x, p.y) * rng.randf_range(0.96, 1.0)
+
+
+## Crépitant : l'étoile se brise en petits éclats blancs très brefs.
+func _crepiter(i: int, C: Dictionary) -> void:
+	var vie: Array = C.vie
+	for k in int(C.eclats):
+		var ang := rng.randf() * TAU
+		var vit: Vector2 = p_vit[i] * 0.3 + Vector2(cos(ang), sin(ang)) * C.vitesse * rng.randf_range(0.5, 1.0)
+		_ajouter(ECLAIR, p_pos[i], vit, rng.randf_range(vie[0], vie[1]), BLANC, C.intensite,
+			d.escarbille.frein, 0.0, p_bombe[i], p_eclat[i], false)
+
+
+## Comètes : grosses étoiles tirées du sol en éventail, longue queue, sans éclatement.
+func _cometes(b: Dictionary, nom: String, depart: Vector2, h: float) -> void:
+	var comp: Dictionary = d.compositions[b.compositions[0]]
+	var e := _nouvel_eclat(depart, _couleur(comp), d.lumiere.flash_depart)
+	e.flash_duree = 0.15
+	var n := rng.randi_range(int(b.etoiles[0]), int(b.etoiles[1]))
+	var v0: float = b.vitesse * sqrt(h / 120.0)
+	var vie: Array = b.vie
+	for k in n:
+		var ang := -PI / 2.0 + deg_to_rad(b.eventail) * ((k + 0.5) / n - 0.5) + rng.randf_range(-0.05, 0.05)
+		_ajouter(ETOILE, depart, Vector2(cos(ang), sin(ang)) * v0 * rng.randf_range(0.93, 1.05),
+			rng.randf_range(vie[0], vie[1]), _couleur(comp), comp.intensite, b.frein, b.trainee,
+			noms.find(nom), e.id, true)
+	_fumee_ajouter(depart, 4.0, d.fumee.densite, Vector2(0, -6))
 
 
 func _couleur(comp: Dictionary) -> Color:

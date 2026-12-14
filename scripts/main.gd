@@ -158,14 +158,20 @@ func _interface() -> void:
 	add_child(couche)
 	var theme := Theme.new()
 	theme.default_font_size = 8
-	var barre := HBoxContainer.new()
-	barre.theme = theme
-	barre.position = Vector2(3, 3)
-	barre.modulate = Color(1, 1, 1, 0.85)
-	barre.add_theme_constant_override("separation", 2)
-	couche.add_child(barre)
+	var lignes := VBoxContainer.new()
+	lignes.theme = theme
+	lignes.position = Vector2(3, 3)
+	lignes.modulate = Color(1, 1, 1, 0.85)
+	lignes.add_theme_constant_override("separation", 2)
+	couche.add_child(lignes)
+	var barre: HBoxContainer
 	var groupe := ButtonGroup.new()
-	for nom in sim.noms:
+	for k in sim.noms.size():
+		var nom: String = sim.noms[k]
+		if k % 4 == 0:
+			barre = HBoxContainer.new()
+			barre.add_theme_constant_override("separation", 2)
+			lignes.add_child(barre)
 		var b := Button.new()
 		b.text = sim.d.bombes[nom].nom
 		b.toggle_mode = true
@@ -239,8 +245,8 @@ func _process(delta: float) -> void:
 func _capturer(dt: float) -> void:
 	var avant := _capture_t
 	_capture_t += dt
-	var tirs := [[0.1, "pivoine", 0.30, 0.25], [0.1, "saule", 0.70, 0.20], [0.9, "chrysantheme", 0.50, 0.35],
-		[1.4, "palmier", 0.85, 0.30], [2.2, "pivoine", 0.15, 0.40]]
+	var tirs := [[0.1, "crepitant", 0.25, 0.25], [0.1, "anneau", 0.70, 0.22], [0.9, "pistil", 0.50, 0.30],
+		[1.2, "comete", 0.85, 0.30], [2.2, "anneau", 0.15, 0.35]]
 	for t in tirs:
 		if avant < t[0] and _capture_t >= t[0]:
 			_tirer(t[1], taille.x * t[2], taille.y * t[3])

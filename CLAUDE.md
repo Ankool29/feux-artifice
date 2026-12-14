@@ -16,7 +16,7 @@ Godot 4.5, GDScript, rendu Mobile, paysage, cible Galaxy S25 Ultra. Le joueur pa
 - Monde en pixels du jeu (étirement canvas_items, échelle entière, aspect expand : 520×240 sur le S25 Ultra).
 
 ## Plan du code
-- `scripts/sim_feux.gd` (`SimFeux`) : particules en tableaux parallèles (bombes, étoiles, escarbilles), éclats = sources de lumière (flash + somme des étoiles), fumée, vent.
+- `scripts/sim_feux.gd` (`SimFeux`) : particules en tableaux parallèles (bombes, étoiles, escarbilles, éclairs du crépitant) ; motifs sphère, plan, anneau, pistil, comètes ; virage de couleur, éclats = sources de lumière (flash + somme des étoiles), fumée, vent.
 - `scripts/main.gd` : construit la scène en code, interface (types de bombe, Auto), toucher, lumières `PointLight2D` sur la ville, paramètres des shaders, mode `--capture`.
 - `scripts/couche_etincelles.gd` : étincelles dessinées dans une `SubViewport` persistante (fondu multiplicatif = traînées), ajoutée à l'écran par `shaders/affichage_add.gdshader`.
 - `scripts/couche_fumee.gd` : taches de fumée en pixel art éclairées par les éclats.
